@@ -1,0 +1,14 @@
+<resources>
+    <!-- Light theme -->
+    <color name="keyboard_background">#E9EEF5</color>
+    <color name="glass_key_top">#F2FFFFFF</color>
+    <color name="glass_key_bottom">#C4FFFFFF</color>
+    <color name="glass_key_stroke">#99FFFFFF</color>
+    <color name="glass_key_pressed_top">#D6E4FF</color>
+    <color name="glass_key_pressed_bottom">#A8C4F0</color>
+    <color name="glass_special_top">#E0E7F0</color>
+    <color name="glass_special_bottom">#B9C4D6</color>
+    <color name="key_text">#111827</color>
+    <color name="key_text_special">#1F2937</color>
+    <color name="accent">#2563EB</color>
+</resources>

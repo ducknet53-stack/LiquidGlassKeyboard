@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Liquid Glass Keyboard</string>
+    <string name="subtype_tr">Türkçe</string>
+    <string name="subtype_en">English</string>
+    <string name="title_setup">Kurulum</string>
+    <string name="desc_setup">Liquid Glass Keyboard\'u kullanmak için önce klavyeyi etkinleştirin, sonra varsayılan klavye olarak seçin.</string>
+    <string name="btn_enable">1. Klavyeyi Etkinleştir</string>
+    <string name="btn_select">2. Varsayılan Klavye Olarak Seç</string>
+    <string name="status_enabled">Klavye etkin ✓</string>
+    <string name="status_not_enabled">Klavye henüz etkin değil</string>
+    <string name="status_current">Varsayılan klavye: Liquid Glass Keyboard ✓</string>
+    <string name="status_not_current">Varsayılan klavye değil</string>
+    <string name="title_language">Klavye Dili</string>
+    <string name="lang_tr">Türkçe Q</string>
+    <string name="lang_en">İngilizce Q</string>
+    <string name="title_theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="theme_light">Açık</string>
+    <string name="title_height">Klavye Yüksekliği</string>
+    <string name="title_vibration">Titreşim</string>
+    <string name="vibration_on">Tuşa basınca titre</string>
+    <string name="hint_try">Ayarlar kaydedildi. Herhangi bir metin alanına dokunun, klavye Liquid Glass görünümüyle açılacaktır.</string>
+</resources>
