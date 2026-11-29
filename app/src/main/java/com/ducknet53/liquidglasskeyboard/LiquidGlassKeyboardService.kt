@@ -2,19 +2,24 @@ package com.ducknet53.liquidglasskeyboard
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.drawable.Drawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.InputConnection
 import android.widget.Button
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import java.util.Locale
 
 class LiquidGlassKeyboardService : InputMethodService() {
@@ -39,6 +44,7 @@ class LiquidGlassKeyboardService : InputMethodService() {
         val inflater = LayoutInflater.from(themed)
         val view = inflater.inflate(R.layout.keyboard_view, null)
         rootView = view
+        applyNavBarPadding(view)
         keysContainer = view.findViewById(R.id.keys_container)
         emojiPanel = view.findViewById(R.id.emoji_panel)
         emojiOpen = false
@@ -85,9 +91,32 @@ class LiquidGlassKeyboardService : InputMethodService() {
         (dp * resources.displayMetrics.density).toInt()
 
     private fun keyHeightPx(): Int {
-        // Utility row (~44dp) + 4 rows + padding; clamp to a usable size.
-        val perRow = (prefs.heightDp - 56) / 4
-        return dpToPx(perRow.coerceIn(44, 64))
+        // Utility row (36dp) + 4 rows + top/bottom padding + nav-bar reserve.
+        // Clamped so rows always fit inside the requested keyboard height.
+        val perRow = (prefs.heightDp - 64) / 4
+        return dpToPx(perRow.coerceIn(44, 56))
+    }
+
+    /**
+     * Gesture navigation / system nav bar area: the IME window sits above it,
+     * but on gesture devices the bottom rows were flush with the screen edge.
+     * Reserve the nav-bar inset as extra bottom padding so the space row
+     * never collides with the gesture area. Falls back to the system
+     * navigation_bar_height dimen on API < 30.
+     */
+    private fun applyNavBarPadding(view: View) {
+        val baseBottomPx = dpToPx(12)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.setOnApplyWindowInsetsListener { v, insets ->
+                val navBar = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                v.setPadding(dpToPx(6), dpToPx(8), dpToPx(6), baseBottomPx + navBar)
+                insets
+            }
+        } else {
+            val resId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+            val navBar = if (resId > 0) resources.getDimensionPixelSize(resId) else 0
+            view.setPadding(dpToPx(6), dpToPx(8), dpToPx(6), baseBottomPx + navBar)
+        }
     }
 
     private fun buildKeyboard(context: Context) {
@@ -117,19 +146,21 @@ class LiquidGlassKeyboardService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dpToPx(40)
+                dpToPx(36)
             )
         }
-        val langLabel = if (prefs.language == KeyboardPreferences.LANG_EN) "EN ⌄" else "TR ⌄"
-        row.addView(makeKey(context, langLabel, weight = 1f, special = true, action = { toggleLanguage() }))
-        row.addView(makeKey(context, "😀", weight = 1f, special = true, action = { toggleEmoji() }))
+        // Plain TR / EN text (no decorative suffix that renders oddly),
+        // vector smiley for emoji, vector sun/moon for theme.
+        val langLabel = if (prefs.language == KeyboardPreferences.LANG_EN) "EN" else "TR"
+        row.addView(makeKey(context, langLabel, weight = 1.2f, special = true, small = true, action = { toggleLanguage() }))
+        row.addView(makeIconKey(context, R.drawable.ic_emoji, weight = 1f, action = { toggleEmoji() }))
         // Spacer so the two controls sit on the left, like a glass toolbar.
         val spacer = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dpToPx(40), 6f)
+            layoutParams = LinearLayout.LayoutParams(0, dpToPx(36), 5f)
         }
         row.addView(spacer)
-        val themeLabel = if (isDark()) "🌙" else "☀️"
-        row.addView(makeKey(context, themeLabel, weight = 1f, special = true, action = { toggleTheme() }))
+        val themeIcon = if (isDark()) R.drawable.ic_moon else R.drawable.ic_sun
+        row.addView(makeIconKey(context, themeIcon, weight = 1f, action = { toggleTheme() }))
         return row
     }
 
@@ -155,12 +186,12 @@ class LiquidGlassKeyboardService : InputMethodService() {
                 keyHeightPx()
             )
         }
-        val shiftLabel = if (shiftState == 2) "⇪" else "⇧"
-        row.addView(makeKey(context, shiftLabel, weight = 1.5f, special = true, small = true, action = { onShift() }))
+        val shiftIcon = if (shiftState == 2) R.drawable.ic_shift_lock else R.drawable.ic_shift
+        row.addView(makeIconKey(context, shiftIcon, weight = 1.5f, action = { onShift() }))
         for (letter in letters) {
             row.addView(makeLetterKey(context, letter))
         }
-        row.addView(makeKey(context, "⌫", weight = 1.5f, special = true, action = { onBackspace() }, longAction = { onBackspaceWord() }))
+        row.addView(makeIconKey(context, R.drawable.ic_backspace, weight = 1.5f, action = { onBackspace() }, longAction = { onBackspaceWord() }))
         return row
     }
 
@@ -177,7 +208,7 @@ class LiquidGlassKeyboardService : InputMethodService() {
         row.addView(makeKey(context, ",", weight = 1f, action = { commitText(",") }))
         row.addView(makeKey(context, " ", weight = 3.4f, action = { commitText(" ") }))
         row.addView(makeKey(context, ".", weight = 1f, action = { commitText(".") }))
-        row.addView(makeKey(context, "⏎", weight = 1.6f, special = true, action = { onEnter() }))
+        row.addView(makeIconKey(context, R.drawable.ic_enter, weight = 1.6f, action = { onEnter() }))
         return row
     }
 
@@ -216,6 +247,8 @@ class LiquidGlassKeyboardService : InputMethodService() {
             textSize = if (small) 15f else 20f
             isAllCaps = false
             setTextColor(ContextCompat.getColor(context, R.color.key_text))
+            // Soft shadow keeps the letter readable on the translucent glass.
+            setShadowLayer(2f, 0f, 1f, ContextCompat.getColor(context, R.color.key_shadow))
             background = ContextCompat.getDrawable(
                 context,
                 if (special) R.drawable.glass_special_key_selector else R.drawable.glass_key_selector
@@ -224,6 +257,42 @@ class LiquidGlassKeyboardService : InputMethodService() {
                 setMargins(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(3))
             }
         }
+        bindKey(button, action, longAction)
+        return button
+    }
+
+    /** Icon key: a real vector drawable, centred, fixed 26dp size — never an emoji glyph. */
+    private fun makeIconKey(
+        context: Context,
+        @DrawableRes iconRes: Int,
+        weight: Float,
+        special: Boolean = true,
+        action: () -> Unit,
+        longAction: (() -> Unit)? = null
+    ): Button {
+        val button = Button(context).apply {
+            text = ""
+            gravity = Gravity.CENTER
+            setTextColor(ContextCompat.getColor(context, R.color.key_text))
+            background = ContextCompat.getDrawable(
+                context,
+                if (special) R.drawable.glass_special_key_selector else R.drawable.glass_key_selector
+            )
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight).apply {
+                setMargins(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(3))
+            }
+        }
+        val icon: Drawable? = ContextCompat.getDrawable(context, iconRes)?.mutate()?.apply {
+            DrawableCompat.setTint(this, ContextCompat.getColor(context, R.color.key_text))
+            val size = dpToPx(26)
+            setBounds(0, 0, size, size)
+        }
+        button.setCompoundDrawables(icon, null, null, null)
+        bindKey(button, action, longAction)
+        return button
+    }
+
+    private fun bindKey(button: Button, action: () -> Unit, longAction: (() -> Unit)?) {
         button.setOnClickListener {
             vibrate()
             animatePress(button)
@@ -236,15 +305,15 @@ class LiquidGlassKeyboardService : InputMethodService() {
                 true
             }
         }
-        return button
     }
 
     private fun buildEmojiPanel(context: Context) {
         val panel = emojiPanel ?: return
         panel.removeAllViews()
         val back = TextView(context).apply {
-            text = "⌨️"
-            textSize = 22f
+            text = "ABC"
+            textSize = 16f
+            setTextColor(ContextCompat.getColor(context, R.color.key_text))
             gravity = android.view.Gravity.CENTER
             setOnClickListener { toggleEmoji() }
         }
@@ -345,9 +414,11 @@ class LiquidGlassKeyboardService : InputMethodService() {
     }
 
     private fun animatePress(view: View) {
-        view.animate().scaleX(0.92f).scaleY(0.92f).setDuration(60)
+        // Softer, deeper press: scale down with a light glow from the
+        // pressed-state drawable, then spring back.
+        view.animate().scaleX(0.88f).scaleY(0.88f).setDuration(90)
             .withEndAction {
-                view.animate().scaleX(1f).scaleY(1f).setDuration(70).start()
+                view.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
             }.start()
     }
 }

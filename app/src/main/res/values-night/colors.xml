@@ -1,14 +1,19 @@
 <resources>
-    <!-- Dark theme -->
+    <!-- Dark theme: keys are deliberately translucent so the app behind shows through -->
     <color name="keyboard_background">#12182B</color>
-    <color name="glass_key_top">#59FFFFFF</color>
-    <color name="glass_key_bottom">#26FFFFFF</color>
-    <color name="glass_key_stroke">#66FFFFFF</color>
-    <color name="glass_key_pressed_top">#6B7CFF</color>
-    <color name="glass_key_pressed_bottom">#3D4FD1</color>
-    <color name="glass_special_top">#3DFFFFFF</color>
-    <color name="glass_special_bottom">#1AFFFFFF</color>
+    <color name="keyboard_background_top">#D91E2742</color>
+    <color name="keyboard_background_bottom">#C414182B</color>
+    <color name="glass_key_top">#38FFFFFF</color>
+    <color name="glass_key_bottom">#14FFFFFF</color>
+    <color name="glass_key_stroke">#73FFFFFF</color>
+    <color name="glass_highlight_top">#59FFFFFF</color>
+    <color name="glass_highlight_bottom">#00FFFFFF</color>
+    <color name="glass_key_pressed_top">#8CFFFFFF</color>
+    <color name="glass_key_pressed_bottom">#4DFFFFFF</color>
+    <color name="glass_special_top">#30FFFFFF</color>
+    <color name="glass_special_bottom">#14FFFFFF</color>
     <color name="key_text">#FFFFFF</color>
     <color name="key_text_special">#E5E7EB</color>
+    <color name="key_shadow">#66000000</color>
     <color name="accent">#60A5FA</color>
 </resources>

@@ -3,14 +3,17 @@
     android:id="@+id/keyboard_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/keyboard_background"
+    android:background="@drawable/glass_keyboard_background"
     android:orientation="vertical"
-    android:padding="6dp">
+    android:paddingLeft="6dp"
+    android:paddingTop="8dp"
+    android:paddingRight="6dp"
+    android:paddingBottom="12dp">
 
     <GridLayout
         android:id="@+id/emoji_panel"
         android:layout_width="match_parent"
-        android:layout_height="240dp"
+        android:layout_height="220dp"
         android:columnCount="8"
         android:visibility="gone" />
 

@@ -1,14 +1,19 @@
 <resources>
-    <!-- Light theme -->
+    <!-- Light theme: glass keys stay bright and readable on a light surface -->
     <color name="keyboard_background">#E9EEF5</color>
-    <color name="glass_key_top">#F2FFFFFF</color>
-    <color name="glass_key_bottom">#C4FFFFFF</color>
-    <color name="glass_key_stroke">#99FFFFFF</color>
-    <color name="glass_key_pressed_top">#D6E4FF</color>
-    <color name="glass_key_pressed_bottom">#A8C4F0</color>
-    <color name="glass_special_top">#E0E7F0</color>
-    <color name="glass_special_bottom">#B9C4D6</color>
+    <color name="keyboard_background_top">#EAF0F6F2</color>
+    <color name="keyboard_background_bottom">#DCE6EFF2</color>
+    <color name="glass_key_top">#E6FFFFFF</color>
+    <color name="glass_key_bottom">#B3FFFFFF</color>
+    <color name="glass_key_stroke">#B3FFFFFF</color>
+    <color name="glass_highlight_top">#80FFFFFF</color>
+    <color name="glass_highlight_bottom">#00FFFFFF</color>
+    <color name="glass_key_pressed_top">#FFFFFFFF</color>
+    <color name="glass_key_pressed_bottom">#C9DBF7</color>
+    <color name="glass_special_top">#DCE4EE</color>
+    <color name="glass_special_bottom">#AEBBD0</color>
     <color name="key_text">#111827</color>
     <color name="key_text_special">#1F2937</color>
+    <color name="key_shadow">#80FFFFFF</color>
     <color name="accent">#2563EB</color>
 </resources>

@@ -18,9 +18,9 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getString(KEY_THEME, THEME_SYSTEM) ?: THEME_SYSTEM
         set(value) = prefs.edit { putString(KEY_THEME, value) }
 
-    /** Total keyboard height in dp, 200..360 */
+    /** Total keyboard height in dp, 200..360 (default 240: fits above the nav bar) */
     var heightDp: Int
-        get() = prefs.getInt(KEY_HEIGHT_DP, 260).coerceIn(200, 360)
+        get() = prefs.getInt(KEY_HEIGHT_DP, 240).coerceIn(200, 360)
         set(value) = prefs.edit { putInt(KEY_HEIGHT_DP, value.coerceIn(200, 360)) }
 
     var vibrationEnabled: Boolean
