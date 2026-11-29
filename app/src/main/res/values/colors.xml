@@ -1,21 +1,30 @@
 <resources>
-    <!-- Light theme: glass keys bright and readable; opacity high enough
-         that the app behind never shows through a key. -->
+    <!-- Light theme, modelled on the reference: soft pink-white glass surface,
+         almost-white keys with a light grey edge and a soft shadow,
+         lavender accent keys (Shift when on, Enter). -->
     <color name="keyboard_background">#E9EEF5</color>
-    <color name="keyboard_background_top">#F5F7FAF5</color>
-    <color name="keyboard_background_bottom">#F0F3F7F5</color>
-    <color name="glass_key_top">#F2FFFFFF</color>
-    <color name="glass_key_mid">#D9FFFFFF</color>
-    <color name="glass_key_bottom">#D9FFFFFF</color>
-    <color name="glass_key_stroke">#B3FFFFFF</color>
+    <color name="keyboard_background_top">#F7F1F3F5</color>
+    <color name="keyboard_background_bottom">#F1E9ECF5</color>
+    <color name="glass_key_top">#FFFFFFFF</color>
+    <color name="glass_key_mid">#FBFAFC</color>
+    <color name="glass_key_bottom">#F2EEF1</color>
+    <color name="glass_key_stroke">#D8D2D6</color>
     <color name="glass_key_pressed_top">#FFFFFFFF</color>
-    <color name="glass_key_pressed_mid">#E3EDFB</color>
-    <color name="glass_key_pressed_bottom">#C9DBF7</color>
-    <color name="glass_special_top">#E6EDF4</color>
-    <color name="glass_special_mid">#D3DEEA</color>
-    <color name="glass_special_bottom">#C6D2E0</color>
-    <color name="key_text">#111827</color>
+    <color name="glass_key_pressed_mid">#EFE9EE</color>
+    <color name="glass_key_pressed_bottom">#E8E2EC</color>
+    <color name="glass_special_top">#EDE7EB</color>
+    <color name="glass_special_mid">#E6DFE4</color>
+    <color name="glass_special_bottom">#E2DCE1</color>
+    <color name="accent_key_top">#C3B5F7</color>
+    <color name="accent_key_mid">#B3A5F2</color>
+    <color name="accent_key_bottom">#A394EC</color>
+    <color name="accent_key_pressed_top">#D5CBFA</color>
+    <color name="accent_key_pressed_mid">#C3B5F7</color>
+    <color name="accent_key_pressed_bottom">#B3A5F2</color>
+    <color name="accent_key_text">#FFFFFF</color>
+    <color name="key_text">#1F1F23</color>
     <color name="key_text_special">#1F2937</color>
-    <color name="key_shadow">#80FFFFFF</color>
+    <color name="key_text_muted">#6B7280</color>
+    <color name="key_shadow">#40000000</color>
     <color name="accent">#2563EB</color>
 </resources>

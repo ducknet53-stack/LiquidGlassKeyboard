@@ -1,6 +1,6 @@
 <resources>
-    <!-- Dark theme: keys translucent enough for a glass feel, but opaque
-         enough that app icons never bleed through them. -->
+    <!-- Dark theme: same layout and lavender accents as the reference,
+         on the dark glass surface. -->
     <color name="keyboard_background">#12182B</color>
     <color name="keyboard_background_top">#F21E2742</color>
     <color name="keyboard_background_bottom">#ED14182B</color>
@@ -14,8 +14,16 @@
     <color name="glass_special_top">#47FFFFFF</color>
     <color name="glass_special_mid">#33FFFFFF</color>
     <color name="glass_special_bottom">#26FFFFFF</color>
+    <color name="accent_key_top">#9D8CF0</color>
+    <color name="accent_key_mid">#8B7CEC</color>
+    <color name="accent_key_bottom">#7A68E0</color>
+    <color name="accent_key_pressed_top">#B3A5F7</color>
+    <color name="accent_key_pressed_mid">#9D8CF0</color>
+    <color name="accent_key_pressed_bottom">#8B7CEC</color>
+    <color name="accent_key_text">#FFFFFF</color>
     <color name="key_text">#FFFFFF</color>
     <color name="key_text_special">#E5E7EB</color>
+    <color name="key_text_muted">#9CA3AF</color>
     <color name="key_shadow">#66000000</color>
     <color name="accent">#60A5FA</color>
 </resources>

@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -15,6 +16,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.GridLayout
 import android.widget.LinearLayout
@@ -165,28 +167,27 @@ class LiquidGlassKeyboardService : InputMethodService() {
         container.addView(buildSpaceRow(context))
     }
 
+    /** Top toolbar, like the reference: bare icons on the glass surface,
+     *  no key backgrounds — only controls that really do something. */
     private fun buildUtilityRow(context: Context): LinearLayout {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dpToPx(32)
+                dpToPx(36)
             )
         }
-        // Plain TR / EN text, vector smiley for emoji, clipboard and settings
-        // icons, vector sun/moon for theme. Every key here does something.
         val langLabel = if (prefs.language == KeyboardPreferences.LANG_EN) "EN" else "TR"
-        row.addView(makeKey(context, langLabel, weight = 1.2f, special = true, small = true, action = { toggleLanguage() }))
-        row.addView(makeIconKey(context, R.drawable.ic_emoji, weight = 1f, action = { toggleEmoji() }))
-        row.addView(makeIconKey(context, R.drawable.ic_clipboard, weight = 1f, action = { toggleClipboard() }))
-        row.addView(makeIconKey(context, R.drawable.ic_settings, weight = 1f, action = { openSettings() }))
-        // Spacer so the controls sit on the left, like a glass toolbar.
+        row.addView(makeKey(context, langLabel, weight = 1.2f, small = true, toolbar = true, action = { toggleLanguage() }))
+        row.addView(makeIconKey(context, R.drawable.ic_emoji, weight = 1f, toolbar = true, action = { toggleEmoji() }))
+        row.addView(makeIconKey(context, R.drawable.ic_clipboard, weight = 1f, toolbar = true, action = { toggleClipboard() }))
+        row.addView(makeIconKey(context, R.drawable.ic_settings, weight = 1f, toolbar = true, action = { openSettings() }))
         val spacer = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dpToPx(32), 2.8f)
+            layoutParams = LinearLayout.LayoutParams(0, dpToPx(36), 2.8f)
         }
         row.addView(spacer)
         val themeIcon = if (isDark()) R.drawable.ic_moon else R.drawable.ic_sun
-        row.addView(makeIconKey(context, themeIcon, weight = 1f, action = { toggleTheme() }))
+        row.addView(makeIconKey(context, themeIcon, weight = 1f, toolbar = true, action = { toggleTheme() }))
         return row
     }
 
@@ -213,7 +214,8 @@ class LiquidGlassKeyboardService : InputMethodService() {
             )
         }
         val shiftIcon = if (shiftState == 2) R.drawable.ic_shift_lock else R.drawable.ic_shift
-        row.addView(makeIconKey(context, shiftIcon, weight = 1.5f, action = { onShift() }))
+        // Shift turns lavender while it is on / locked, like the reference.
+        row.addView(makeIconKey(context, shiftIcon, weight = 1.5f, accent = shiftState > 0, action = { onShift() }))
         for (letter in letters) {
             row.addView(makeLetterKey(context, letter))
         }
@@ -230,12 +232,26 @@ class LiquidGlassKeyboardService : InputMethodService() {
             )
         }
         val symbolsLabel = if (mode == Mode.SYMBOLS) "ABC" else "?123"
-        row.addView(makeKey(context, symbolsLabel, weight = 1.4f, special = true, small = true, action = { toggleSymbols() }))
-        row.addView(makeKey(context, ",", weight = 1f, action = { commitText(",") }))
-        row.addView(makeKey(context, " ", weight = 3.4f, action = { commitText(" ") }))
-        row.addView(makeKey(context, ".", weight = 1f, action = { commitText(".") }))
-        row.addView(makeIconKey(context, R.drawable.ic_enter, weight = 1.6f, action = { onEnter() }))
+        row.addView(makeKey(context, symbolsLabel, weight = 1.2f, special = true, small = true, action = { toggleSymbols() }))
+        // Globe opens the system keyboard picker (switch to another keyboard).
+        row.addView(makeIconKey(context, R.drawable.ic_globe, weight = 1f, action = { showInputMethodPicker() }))
+        row.addView(makeKey(context, ",", weight = 0.9f, action = { commitText(",") }))
+        // Space bar shows the current language, like the reference.
+        val spaceLabel = if (prefs.language == KeyboardPreferences.LANG_EN) "English" else "Türkçe"
+        row.addView(
+            makeKey(
+                context, spaceLabel, weight = 2.8f, labelSizeSp = 13f, bold = true,
+                textColorRes = R.color.key_text_muted, action = { commitText(" ") }
+            )
+        )
+        row.addView(makeKey(context, ".", weight = 0.9f, action = { commitText(".") }))
+        row.addView(makeIconKey(context, R.drawable.ic_enter, weight = 1.4f, accent = true, action = { onEnter() }))
         return row
+    }
+
+    private fun showInputMethodPicker() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.showInputMethodPicker()
     }
 
     private fun makeLetterKey(context: Context, letter: String): Button {
@@ -265,20 +281,36 @@ class LiquidGlassKeyboardService : InputMethodService() {
         weight: Float,
         special: Boolean = false,
         small: Boolean = false,
+        toolbar: Boolean = false,
+        labelSizeSp: Float = 0f,
+        bold: Boolean = false,
+        textColorRes: Int = R.color.key_text,
         action: () -> Unit,
         longAction: (() -> Unit)? = null
     ): Button {
         val button = Button(context).apply {
             text = label
-            textSize = if (small) 15f else 20f
+            textSize = when {
+                labelSizeSp > 0f -> labelSizeSp
+                small -> 15f
+                else -> 20f
+            }
             isAllCaps = false
-            setTextColor(ContextCompat.getColor(context, R.color.key_text))
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ContextCompat.getColor(context, textColorRes))
             // Soft shadow keeps the letter readable on the translucent glass.
             setShadowLayer(2f, 0f, 1f, ContextCompat.getColor(context, R.color.key_shadow))
-            background = ContextCompat.getDrawable(
-                context,
-                if (special) R.drawable.glass_special_key_selector else R.drawable.glass_key_selector
-            )
+            // Toolbar keys are bare icons/text on the glass surface, like the
+            // reference; regular keys get the glass body plus a soft drop shadow.
+            background = if (toolbar) {
+                null
+            } else {
+                ContextCompat.getDrawable(
+                    context,
+                    if (special) R.drawable.glass_special_key_selector else R.drawable.glass_key_selector
+                )
+            }
+            if (!toolbar) elevation = dpToPx(2).toFloat()
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight).apply {
                 setMargins(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2))
             }
@@ -287,12 +319,14 @@ class LiquidGlassKeyboardService : InputMethodService() {
         return button
     }
 
-    /** Icon key: a real vector drawable, centred, fixed 26dp size — never an emoji glyph. */
+    /** Icon key: a real vector drawable, centred, fixed size — never an emoji glyph. */
     private fun makeIconKey(
         context: Context,
         @DrawableRes iconRes: Int,
         weight: Float,
         special: Boolean = true,
+        accent: Boolean = false,
+        toolbar: Boolean = false,
         action: () -> Unit,
         longAction: (() -> Unit)? = null
     ): Button {
@@ -300,18 +334,22 @@ class LiquidGlassKeyboardService : InputMethodService() {
             text = ""
             gravity = Gravity.CENTER
             setTextColor(ContextCompat.getColor(context, R.color.key_text))
-            background = ContextCompat.getDrawable(
-                context,
-                if (special) R.drawable.glass_special_key_selector else R.drawable.glass_key_selector
-            )
+            background = when {
+                toolbar -> null
+                accent -> ContextCompat.getDrawable(context, R.drawable.glass_accent_key_selector)
+                special -> ContextCompat.getDrawable(context, R.drawable.glass_special_key_selector)
+                else -> ContextCompat.getDrawable(context, R.drawable.glass_key_selector)
+            }
+            if (!toolbar) elevation = dpToPx(2).toFloat()
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight).apply {
                 setMargins(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2))
             }
         }
+        val tintRes = if (accent) R.color.accent_key_text else R.color.key_text
+        val iconSize = dpToPx(if (toolbar) 22 else 26)
         val icon: Drawable? = ContextCompat.getDrawable(context, iconRes)?.mutate()?.apply {
-            DrawableCompat.setTint(this, ContextCompat.getColor(context, R.color.key_text))
-            val size = dpToPx(26)
-            setBounds(0, 0, size, size)
+            DrawableCompat.setTint(this, ContextCompat.getColor(context, tintRes))
+            setBounds(0, 0, iconSize, iconSize)
         }
         button.setCompoundDrawables(icon, null, null, null)
         bindKey(button, action, longAction)
