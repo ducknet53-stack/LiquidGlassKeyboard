@@ -15,6 +15,8 @@ Native Android, Kotlin, `InputMethodService`.
 - Klavye yüksekliği ayarı (200–360dp)
 - Titreşim açma/kapatma
 - Yarı saydam buzlu cam tuşlar, yumuşak yansıma, yuvarlatılmış köşeler, tuş basma animasyonu
+- Açık tema örnek görünümündedir: bembeyaz tuşlar, açık pembe-beyaz cam zemin, lavanta Shift/Enter tuşları; üstte şeffaf simgeli araç çubuğu (dil, emoji, pano, ayarlar, tema)
+- Boşluk tuşu o anki dili gösterir ("Türkçe" / "English"); 🌐 tuşu sistem klavye seçicisini açar
 
 ## Kurulum (telefonda)
 
