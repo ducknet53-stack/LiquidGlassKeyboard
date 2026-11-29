@@ -1,6 +1,8 @@
 package com.ducknet53.liquidglasskeyboard
 
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.inputmethodservice.InputMethodService
@@ -28,8 +30,11 @@ class LiquidGlassKeyboardService : InputMethodService() {
     private var shiftState = 0 // 0 = off, 1 = on (one shot), 2 = locked
     private var mode = Mode.LETTERS
     private var emojiOpen = false
+    private var clipboardOpen = false
     private var keysContainer: LinearLayout? = null
     private var emojiPanel: GridLayout? = null
+    private var clipboardPanel: LinearLayout? = null
+    private var clipboardItems: LinearLayout? = null
     private var rootView: View? = null
 
     private enum class Mode { LETTERS, SYMBOLS }
@@ -47,7 +52,15 @@ class LiquidGlassKeyboardService : InputMethodService() {
         applyNavBarPadding(view)
         keysContainer = view.findViewById(R.id.keys_container)
         emojiPanel = view.findViewById(R.id.emoji_panel)
+        clipboardPanel = view.findViewById(R.id.clipboard_panel)
+        clipboardItems = view.findViewById(R.id.clipboard_items)
+        view.findViewById<Button>(R.id.clipboard_clear)?.setOnClickListener {
+            prefs.clearClipboardHistory()
+            refreshClipboardItems()
+        }
+        view.findViewById<Button>(R.id.clipboard_back)?.setOnClickListener { toggleClipboard() }
         emojiOpen = false
+        clipboardOpen = false
         mode = Mode.LETTERS
         shiftState = 0
         buildEmojiPanel(themed)
@@ -90,10 +103,19 @@ class LiquidGlassKeyboardService : InputMethodService() {
     private fun dpToPx(dp: Int): Int =
         (dp * resources.displayMetrics.density).toInt()
 
+    /** Keyboard height actually used: the user's setting, capped to 42% of the
+     *  device's usable screen height so rows can never overflow the screen,
+     *  on any screen size or Android version. */
+    private fun effectiveHeightDp(): Int {
+        val screenDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt()
+        val cap = (screenDp * 0.42).toInt()
+        return prefs.heightDp.coerceAtMost(cap).coerceIn(180, 360)
+    }
+
     private fun keyHeightPx(): Int {
         // Utility row (36dp) + 4 rows + top/bottom padding + nav-bar reserve.
-        // Clamped so rows always fit inside the requested keyboard height.
-        val perRow = (prefs.heightDp - 64) / 4
+        // Clamped so rows always fit inside the effective keyboard height.
+        val perRow = (effectiveHeightDp() - 64) / 4
         return dpToPx(perRow.coerceIn(44, 56))
     }
 
@@ -123,8 +145,9 @@ class LiquidGlassKeyboardService : InputMethodService() {
         val container = keysContainer ?: return
         container.removeAllViews()
         emojiPanel?.visibility = if (emojiOpen) View.VISIBLE else View.GONE
-        container.visibility = if (emojiOpen) View.GONE else View.VISIBLE
-        if (emojiOpen) return
+        clipboardPanel?.visibility = if (clipboardOpen) View.VISIBLE else View.GONE
+        container.visibility = if (emojiOpen || clipboardOpen) View.GONE else View.VISIBLE
+        if (emojiOpen || clipboardOpen) return
 
         container.addView(buildUtilityRow(context))
 
@@ -149,14 +172,16 @@ class LiquidGlassKeyboardService : InputMethodService() {
                 dpToPx(36)
             )
         }
-        // Plain TR / EN text (no decorative suffix that renders oddly),
-        // vector smiley for emoji, vector sun/moon for theme.
+        // Plain TR / EN text, vector smiley for emoji, clipboard and settings
+        // icons, vector sun/moon for theme. Every key here does something.
         val langLabel = if (prefs.language == KeyboardPreferences.LANG_EN) "EN" else "TR"
         row.addView(makeKey(context, langLabel, weight = 1.2f, special = true, small = true, action = { toggleLanguage() }))
         row.addView(makeIconKey(context, R.drawable.ic_emoji, weight = 1f, action = { toggleEmoji() }))
-        // Spacer so the two controls sit on the left, like a glass toolbar.
+        row.addView(makeIconKey(context, R.drawable.ic_clipboard, weight = 1f, action = { toggleClipboard() }))
+        row.addView(makeIconKey(context, R.drawable.ic_settings, weight = 1f, action = { openSettings() }))
+        // Spacer so the controls sit on the left, like a glass toolbar.
         val spacer = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dpToPx(36), 5f)
+            layoutParams = LinearLayout.LayoutParams(0, dpToPx(36), 2.8f)
         }
         row.addView(spacer)
         val themeIcon = if (isDark()) R.drawable.ic_moon else R.drawable.ic_sun
@@ -349,8 +374,23 @@ class LiquidGlassKeyboardService : InputMethodService() {
         input()?.deleteSurroundingText(1, 0)
     }
 
+    /** Long-press backspace: delete the whole word before the cursor. */
     private fun onBackspaceWord() {
-        input()?.deleteSurroundingText(10, 0)
+        val ic = input() ?: return
+        val before = try {
+            ic.getTextBeforeCursor(50, 0)?.toString() ?: ""
+        } catch (_: Exception) {
+            ""
+        }
+        if (before.isEmpty()) {
+            onBackspace()
+            return
+        }
+        val trimmed = before.trimEnd()
+        val lastSpace = trimmed.lastIndexOf(' ')
+        val wordLength = if (lastSpace == -1) trimmed.length else trimmed.length - lastSpace - 1
+        val trailingSpaces = before.length - trimmed.length
+        ic.deleteSurroundingText(wordLength + trailingSpaces, 0)
     }
 
     private fun onEnter() {
@@ -386,7 +426,80 @@ class LiquidGlassKeyboardService : InputMethodService() {
 
     private fun toggleEmoji() {
         emojiOpen = !emojiOpen
+        if (emojiOpen) clipboardOpen = false
         buildKeyboard(themedContext())
+    }
+
+    private fun toggleClipboard() {
+        clipboardOpen = !clipboardOpen
+        if (clipboardOpen) {
+            emojiOpen = false
+            refreshClipboardItems()
+        }
+        buildKeyboard(themedContext())
+    }
+
+    /**
+     * Clipboard is read ONLY when the user taps the clipboard key (explicit
+     * action). Android 12+ shows its own access notice for this. The current
+     * clip is added to the local history (max 10, private SharedPreferences);
+     * Android itself only ever exposes the single current item.
+     */
+    private fun refreshClipboardItems() {
+        val container = clipboardItems ?: return
+        container.removeAllViews()
+        val context = themedContext()
+        try {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            val text = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+            if (!text.isNullOrBlank()) prefs.addClipboardItem(text)
+        } catch (_: Exception) {
+            // Clipboard access denied / unavailable: show stored history only.
+        }
+        val history = prefs.getClipboardHistory()
+        if (history.isEmpty()) {
+            container.addView(TextView(context).apply {
+                setText(R.string.clipboard_empty)
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(context, R.color.key_text))
+                setPadding(dpToPx(8), dpToPx(12), dpToPx(8), dpToPx(8))
+            })
+            return
+        }
+        for (item in history) {
+            container.addView(Button(context).apply {
+                text = item
+                textSize = 15f
+                isAllCaps = false
+                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ContextCompat.getColor(context, R.color.key_text))
+                background = ContextCompat.getDrawable(context, R.drawable.glass_key_selector)
+                setPadding(dpToPx(10), dpToPx(8), dpToPx(10), dpToPx(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, dpToPx(3), 0, dpToPx(3)) }
+                setOnClickListener {
+                    vibrate()
+                    commitText(item)
+                    clipboardOpen = false
+                    buildKeyboard(themedContext())
+                }
+            })
+        }
+    }
+
+    private fun openSettings() {
+        try {
+            requestHideSelf(0)
+        } catch (_: Exception) {
+        }
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
     }
 
     private fun toggleTheme() {

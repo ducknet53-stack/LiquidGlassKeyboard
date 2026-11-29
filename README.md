@@ -10,6 +10,7 @@ Native Android, Kotlin, `InputMethodService`.
 - Silme (uzun basınca kelime silme), boşluk, Enter
 - Sayı ve sembol ekranı (`?123` / `ABC`)
 - Emoji paneli (48 emoji, dokununca metne eklenir)
+- Pano paneli: üstteki pano simgesine dokununca son kopyalanan metinler listelenir, dokununca yapıştırılır, Temizle ile silinir. Pano yalnızca tuşa dokununca okunur.
 - Koyu / açık / sistem teması — klavyedeki 🌙/☀️ tuşuyla da değişir
 - Klavye yüksekliği ayarı (200–360dp)
 - Titreşim açma/kapatma

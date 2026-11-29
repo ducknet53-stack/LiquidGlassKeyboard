@@ -21,4 +21,8 @@
     <string name="title_vibration">Titreşim</string>
     <string name="vibration_on">Tuşa basınca titre</string>
     <string name="hint_try">Ayarlar kaydedildi. Herhangi bir metin alanına dokunun, klavye Liquid Glass görünümüyle açılacaktır.</string>
+    <string name="clipboard_title">Pano</string>
+    <string name="clipboard_clear">Temizle</string>
+    <string name="clipboard_empty">Pano boş — bir metin kopyalayın, sonra burada görünür.</string>
+    <string name="clipboard_unavailable">Pano okunamadı.</string>
 </resources>
