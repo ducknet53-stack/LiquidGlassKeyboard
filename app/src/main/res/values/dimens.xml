@@ -1,6 +1,6 @@
 <resources>
     <dimen name="key_height">52dp</dimen>
-    <dimen name="key_corner">16dp</dimen>
+    <dimen name="key_corner">12dp</dimen>
     <dimen name="key_margin">3dp</dimen>
     <dimen name="key_text_size">20sp</dimen>
     <dimen name="key_text_size_small">15sp</dimen>

@@ -108,15 +108,16 @@ class LiquidGlassKeyboardService : InputMethodService() {
      *  on any screen size or Android version. */
     private fun effectiveHeightDp(): Int {
         val screenDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt()
-        val cap = (screenDp * 0.42).toInt()
+        val cap = (screenDp * 0.45).toInt()
         return prefs.heightDp.coerceAtMost(cap).coerceIn(180, 360)
     }
 
     private fun keyHeightPx(): Int {
-        // Utility row (36dp) + 4 rows + top/bottom padding + nav-bar reserve.
+        // Utility row (32dp) + 4 rows + top/bottom padding + nav-bar reserve.
         // Clamped so rows always fit inside the effective keyboard height.
-        val perRow = (effectiveHeightDp() - 64) / 4
-        return dpToPx(perRow.coerceIn(44, 56))
+        // Taller keys (48..60dp) are easier to hit than the old 44..56dp.
+        val perRow = (effectiveHeightDp() - 56) / 4
+        return dpToPx(perRow.coerceIn(48, 60))
     }
 
     /**
@@ -127,17 +128,17 @@ class LiquidGlassKeyboardService : InputMethodService() {
      * navigation_bar_height dimen on API < 30.
      */
     private fun applyNavBarPadding(view: View) {
-        val baseBottomPx = dpToPx(12)
+        val baseBottomPx = dpToPx(10)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             view.setOnApplyWindowInsetsListener { v, insets ->
                 val navBar = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                v.setPadding(dpToPx(6), dpToPx(8), dpToPx(6), baseBottomPx + navBar)
+                v.setPadding(dpToPx(4), dpToPx(6), dpToPx(4), baseBottomPx + navBar)
                 insets
             }
         } else {
             val resId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
             val navBar = if (resId > 0) resources.getDimensionPixelSize(resId) else 0
-            view.setPadding(dpToPx(6), dpToPx(8), dpToPx(6), baseBottomPx + navBar)
+            view.setPadding(dpToPx(4), dpToPx(6), dpToPx(4), baseBottomPx + navBar)
         }
     }
 
@@ -169,7 +170,7 @@ class LiquidGlassKeyboardService : InputMethodService() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dpToPx(36)
+                dpToPx(32)
             )
         }
         // Plain TR / EN text, vector smiley for emoji, clipboard and settings
@@ -181,7 +182,7 @@ class LiquidGlassKeyboardService : InputMethodService() {
         row.addView(makeIconKey(context, R.drawable.ic_settings, weight = 1f, action = { openSettings() }))
         // Spacer so the controls sit on the left, like a glass toolbar.
         val spacer = View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(0, dpToPx(36), 2.8f)
+            layoutParams = LinearLayout.LayoutParams(0, dpToPx(32), 2.8f)
         }
         row.addView(spacer)
         val themeIcon = if (isDark()) R.drawable.ic_moon else R.drawable.ic_sun
@@ -279,7 +280,7 @@ class LiquidGlassKeyboardService : InputMethodService() {
                 if (special) R.drawable.glass_special_key_selector else R.drawable.glass_key_selector
             )
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight).apply {
-                setMargins(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(3))
+                setMargins(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2))
             }
         }
         bindKey(button, action, longAction)
@@ -304,7 +305,7 @@ class LiquidGlassKeyboardService : InputMethodService() {
                 if (special) R.drawable.glass_special_key_selector else R.drawable.glass_key_selector
             )
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight).apply {
-                setMargins(dpToPx(3), dpToPx(3), dpToPx(3), dpToPx(3))
+                setMargins(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2))
             }
         }
         val icon: Drawable? = ContextCompat.getDrawable(context, iconRes)?.mutate()?.apply {
